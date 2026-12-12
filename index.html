@@ -34,9 +34,9 @@ label{display:block;font-size:15px;color:var(--mute);margin:12px 0 4px}
 
 #app{display:grid;grid-template-rows:auto 1fr;height:100dvh}
 header{display:flex;gap:12px;align-items:center;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));
- background:linear-gradient(100deg,#ff5fae,#c16bff 45%,#5cc4ff);color:#fff;box-shadow:0 4px 0 #0000001a;position:relative;z-index:5}
+ background:var(--pink);color:#fff;box-shadow:0 4px 0 var(--pinkD);position:relative;z-index:5}
 header h1{font-size:14px;white-space:nowrap;display:flex;align-items:center;gap:10px;text-shadow:2px 2px 0 #00000030}
-header h1 b{color:var(--sun);font-weight:400}
+header h1 b{color:var(--deep);font-weight:400;text-shadow:none}
 .heart{width:24px;height:22px;image-rendering:pixelated;flex:none;animation:beat 1.4s ease-in-out infinite;filter:drop-shadow(2px 2px 0 #0003)}
 .heart path:first-child{fill:#fff}
 @keyframes beat{50%{transform:scale(1.18) rotate(-6deg)}}
@@ -121,7 +121,7 @@ details summary::before{content:"✦ "}
 
 .modal{position:fixed;inset:0;z-index:50;background:#4a216099;backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px}
 .dlg{background:var(--panel);border-radius:24px;width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px;box-shadow:0 8px 0 var(--pink),0 20px 50px #4a216055;border-top:8px solid transparent;
- background-image:linear-gradient(var(--panel),var(--panel)),linear-gradient(90deg,#ff5fae,#c16bff,#5cc4ff);background-origin:border-box;background-clip:padding-box,border-box}
+ background-image:linear-gradient(var(--panel),var(--panel)),linear-gradient(var(--pink),var(--pink));background-origin:border-box;background-clip:padding-box,border-box}
 .dlg h2{font-size:14px;color:var(--pinkD)}
 .cats{display:flex;flex-wrap:wrap;gap:8px}
 .cats button:where(:not(#map *)){min-height:38px;font-size:15px;display:flex;align-items:center;gap:7px;border-radius:999px;box-shadow:0 3px 0 var(--line)}
@@ -458,9 +458,11 @@ function drawFog(){
 function curCell(){let c=S.settings.cur?parse(S.settings.cur):null;
   if(!c||c.s!==S.settings.size){const ctr=c?center(c):(map?{lat:map.getCenter().lat(),lng:map.getCenter().lng()}:{lat:0,lng:0});c=cellAt(ctr.lat,ctr.lng);S.settings.cur=keyOf(c.i,c.j,c.s)}
   return c}
-function goCell(c,fit=true){
+// mode 'pan' keeps your current zoom; 'fit' zooms so the whole cell fills the view
+function goCell(c,mode='pan'){
   S.settings.cur=keyOf(c.i,c.j,c.s);save(false);
-  if(map&&fit){const b=bounds(c);const pad=window.innerWidth<900?{top:40,bottom:120,left:16,right:16}:{top:50,bottom:110,left:50,right:50};
+  if(map&&mode==='pan')map.panTo(center(c));
+  if(map&&mode==='fit'){const b=bounds(c);const pad=window.innerWidth<900?{top:40,bottom:120,left:16,right:16}:{top:50,bottom:110,left:50,right:50};
     map.fitBounds({south:b.s,north:b.n,west:b.w,east:b.e},pad)}
   renderAll();
 }
@@ -575,7 +577,7 @@ function renderAll(){
     '<div class="muted">'+ctr.lat.toFixed(4)+', '+ctr.lng.toFixed(4)+' · '+s+' km cell</div>'+
     (inCell.length?'<div style="margin-top:8px;font-size:14px">'+inCell.length+' place'+(inCell.length>1?'s':'')+' here: '+inCell.map(p=>esc(p.title)).join(', ')+'</div>':'')+
     '<div class="row" style="margin-top:8px"><button id="bGoCur">Zoom to cell</button><a class="muted" target="_blank" rel="noopener" href="https://www.google.com/maps/@'+ctr.lat.toFixed(6)+','+ctr.lng.toFixed(6)+','+Math.max(8,Math.round(16-Math.log2(s)))+'z">Open in Google Maps ↗</a></div>';
-  $('bGoCur').onclick=()=>goCell(curCell());
+  $('bGoCur').onclick=()=>goCell(curCell(),'fit');
   renderList();
 }
 function renderList(){
@@ -627,7 +629,7 @@ document.addEventListener('keydown',e=>{
   const mv={ArrowLeft:'w',ArrowRight:'e',ArrowUp:'n',ArrowDown:'s'}[e.key];
   if(mv){e.preventDefault();goCell(neighbor(curCell(),mv));return}
   const k=e.key.toLowerCase();
-  if(k==='e')markAndNext('e');else if(k==='s')markAndNext('k');else if(k==='r')$('bRevisit').click();else if(k==='n')$('bAdd').click();else if(k==='g')goCell(curCell());
+  if(k==='e')markAndNext('e');else if(k==='s')markAndNext('k');else if(k==='r')$('bRevisit').click();else if(k==='n')$('bAdd').click();else if(k==='g')goCell(curCell(),'fit');
 });
 
 // search
