@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grid Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe4f1,#1f0f2b);--panel:light-dark(#fff6fb,#2c1640);--ink:light-dark(#3b1747,#ffe2f2);
+--mute:light-dark(#8a5a8f,#d6a6d8);--line:light-dark(#3b1747,#ff9ccf);--accent:#ff4fa3;--accent-ink:#fff;
+--deep:#3b1747;--lav:#b98cff;--ok:#2fc78a;--soft:light-dark(#ffd0e6,#3e1f57);--sun:#ffd84f;
+--px:"Press Start 2P",monospace;--body:"Pixelify Sans",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);overflow:hidden;-webkit-font-smoothing:none}
+h1,h2,h3{font-family:var(--px);font-weight:400;margin:0;line-height:1.3;letter-spacing:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:3px solid var(--line);background:var(--panel);border-radius:0;min-height:42px;padding:0 12px;box-shadow:3px 3px 0 var(--line);transition:transform .06s}
+button:hover{background:var(--soft)}
+button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px dashed var(--accent);outline-offset:3px}
+button.pri{background:var(--accent);color:var(--accent-ink)}
+button.pri:hover{background:#ff6cb4}
+input,select,textarea{font-size:17px;border:3px solid var(--line);background:var(--bg);border-radius:0;padding:7px 10px;width:100%}
+label{display:block;font-size:15px;color:var(--mute);margin:12px 0 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--mute);font-size:15px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#app{display:grid;grid-template-rows:auto 1fr;height:100dvh}
+header{display:flex;gap:12px;align-items:center;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:var(--deep);color:#fff;border-bottom:4px solid var(--accent)}
+header h1{font-size:15px;white-space:nowrap;display:flex;align-items:center;gap:8px;color:#ffd0e6}
+header h1 b{color:var(--accent);font-weight:400}
+.heart{width:22px;height:20px;image-rendering:pixelated;flex:none;animation:beat 1.2s steps(2) infinite}
+@keyframes beat{50%{transform:scale(1.15)}}
+#search{flex:1;max-width:460px;background:#ffffff12;border-color:#ff9ccf;color:#fff}
+#search::placeholder{color:#ffd0e6aa}
+#mapType{display:flex;gap:6px}
+#mapType button{background:transparent;color:#ffd0e6;border-color:#ff9ccf;box-shadow:2px 2px 0 #ff9ccf;min-height:38px;padding:0 10px;font-size:15px}
+#mapType button.on{background:var(--accent);color:#fff;border-color:#fff;box-shadow:2px 2px 0 #fff}
+#main{display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0}
+#mapWrap{position:relative;min-height:0;overflow:hidden}
+#map{position:absolute;inset:0;background:#2c1640}
+#fog{position:absolute;inset:0;pointer-events:none;z-index:1}
+#cross{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;pointer-events:none;z-index:2}
+#cross::before,#cross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 2px var(--accent)}
+#cross::before{left:10px;top:0;width:4px;height:24px}#cross::after{top:10px;left:0;height:4px;width:24px}
+#zoomHint{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:2;background:var(--deep);color:#ffd0e6;padding:8px 14px;border:3px solid var(--accent);font:10px/1.4 var(--px);white-space:nowrap}
+#bar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;display:flex;gap:8px;background:var(--panel);padding:8px;border:4px solid var(--line);box-shadow:6px 6px 0 #3b174788;width:max-content;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center}
+#bar button{min-height:44px}
+#pad{display:grid;grid-template-columns:repeat(4,42px);gap:6px}
+#pad button{padding:0;font:12px var(--px)}
+#bar .ok{background:var(--ok);color:#fff}
+#panel{background:var(--panel);border-left:4px solid var(--line);display:flex;flex-direction:column;min-height:0;
+ background-image:radial-gradient(light-dark(#ffc2df,#4a2566) 1.5px,transparent 1.6px);background-size:16px 16px}
+#tabs{display:flex;border-bottom:4px solid var(--line);background:var(--panel)}
+#tabs button{flex:1;border:0;box-shadow:none;background:transparent;min-height:50px;font:10px var(--px);color:var(--mute)}
+#tabs button:active{transform:none}
+#tabs button.on{color:#fff;background:var(--accent)}
+#sheetToggle{display:none}
+.tab{padding:16px 16px 28px;overflow:auto;flex:1}
+@media(max-width:899px){
+ #main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ #panel{border-left:0;border-top:4px solid var(--line);height:42dvh;padding-bottom:env(safe-area-inset-bottom)}
+ #panel.min{height:auto}#panel.min .tab{display:none!important}
+ #sheetToggle{display:block;flex:0 0 50px!important}
+ header h1 span{display:none}#mapType{gap:4px}#mapType button{padding:0 6px;font-size:13px;min-height:36px}header{gap:8px;padding-inline:8px}
+ #bar{bottom:8px;gap:5px;padding:5px}#bar button{padding:0 9px}
+ #pad{grid-template-columns:repeat(4,40px);gap:5px}
+}
+
+.tab h2{font-size:14px;color:var(--accent);text-shadow:2px 2px 0 light-dark(#3b174722,#000a)}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stat div{background:var(--panel);border:3px solid var(--line);padding:10px 8px;box-shadow:3px 3px 0 var(--lav)}
+.stat b{display:block;font:400 18px/1.2 var(--px);color:var(--accent);margin-bottom:6px}
+.stat span{font-size:14px;color:var(--mute);line-height:1.15;display:block}
+.prog{height:22px;border:3px solid var(--line);background:var(--panel);margin:8px 0;padding:2px}
+.prog i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--ok) 0 10px,transparent 10px 13px)}
+.cellCard{border:3px solid var(--line);background:var(--panel);padding:12px;margin-top:14px;box-shadow:4px 4px 0 var(--accent)}
+.cellCard h3{font-size:11px;margin-bottom:8px}
+.cellCard a{color:var(--accent)}
+.badge{display:inline-block;padding:3px 8px;font:9px/1.4 var(--px);border:2px solid var(--line);background:var(--soft)}
+.b-e{background:var(--ok);color:#fff}.b-r{background:var(--accent);color:#fff}.b-k{background:var(--lav);color:#fff}
+kbd{font:10px var(--px);border:2px solid var(--line);padding:2px 5px;background:var(--soft)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:15px;margin-top:10px;align-items:center}
+details{background:var(--panel);border:3px solid var(--line);padding:4px 12px 10px;margin-top:18px}
+details summary{cursor:pointer;font:10px/2.6 var(--px);color:var(--accent);list-style:none}
+details summary::before{content:"▶ "}details[open] summary::before{content:"▼ "}
+.sec{background:var(--panel);border:3px solid var(--line);padding:14px;margin-bottom:16px;box-shadow:4px 4px 0 var(--lav)}
+
+.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.filters input{grid-column:1/-1}
+.plist{list-style:none;margin:14px 0 0;padding:0;border:3px solid var(--line);background:var(--panel)}
+.plist li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px;border-bottom:3px dashed var(--soft);cursor:pointer}
+.plist li:last-child{border-bottom:0}
+.plist li:hover{background:var(--soft)}
+.dot{width:14px;height:14px;margin-top:4px;border:2px solid var(--deep);box-shadow:2px 2px 0 #0003}
+.plist b{display:block;overflow-wrap:anywhere;font-weight:600}
+.plist small{color:var(--mute);display:block;overflow-wrap:anywhere;font-size:14px}
+.stars{color:var(--accent);font-size:14px;white-space:nowrap;letter-spacing:1px}
+.empty{padding:24px 10px;text-align:center;color:var(--mute)}
+
+.modal{position:fixed;inset:0;z-index:50;background:#3b1747b0;display:grid;place-items:center;padding:16px}
+.dlg{background:var(--panel);border:4px solid var(--line);width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:20px;box-shadow:8px 8px 0 var(--accent)}
+.dlg h2{font-size:15px;color:var(--accent)}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cats button{min-height:38px;font-size:15px;display:flex;align-items:center;gap:6px;box-shadow:2px 2px 0 var(--line)}
+.cats button.on{background:var(--ink);color:var(--panel)}
+.rate button{min-height:44px;min-width:44px;font-size:24px;padding:0;border:0;box-shadow:none;background:transparent;color:var(--soft)}
+.rate button.on{color:var(--accent);text-shadow:2px 2px 0 var(--deep)}
+.links{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:16px;margin-top:14px}
+.links a{color:var(--accent);font-weight:600}
+.dlgFoot{display:flex;gap:10px;justify-content:space-between;margin-top:20px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:60;background:var(--deep);color:#ffd0e6;padding:12px 16px;border:3px solid var(--accent);box-shadow:4px 4px 0 var(--accent);max-width:calc(100% - 24px);font-size:16px}
+.pin{width:18px;height:18px;border:3px solid #fff;outline:2px solid var(--deep);box-shadow:3px 3px 0 #0006;cursor:pointer;transform:rotate(45deg)}
+.pin:hover{transform:rotate(45deg) scale(1.25)}
+ol.steps{padding-left:22px;font-size:16px}ol.steps li{margin:4px 0}
+.spark{color:var(--sun);text-shadow:1px 1px 0 var(--deep)}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1><svg class="heart" viewBox="0 0 11 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff4fa3" d="M1 1h3v1h1v1h1V2h1V1h3v1h1v3h-1v1H9v1H8v1H7v1H4V8H3V7H2V6H1V5H0V2h1z"/><path fill="#fff" d="M2 2h1v1H2z"/></svg><span>GRID <b>QUEST</b></span></h1>
+  <input id="search" type="search" placeholder="Search a place, or paste lat, lng" autocomplete="off" enterkeyhint="search">
+  <div id="mapType">
+    <button data-t="hybrid" class="on">Satellite</button><button data-t="roadmap">Map</button><button data-t="terrain">Terrain</button>
+  </div>
+</header>
+<div id="main">
+  <div id="mapWrap">
+    <div id="map"></div>
+    <canvas id="fog"></canvas>
+    <div id="cross"></div>
+    <div id="zoomHint" class="hidden">Zoom in to reveal the grid ✦</div>
+    <div id="bar">
+      <div id="pad">
+        <button data-mv="w" title="Cell west (←)" aria-label="Cell west">←</button>
+        <button data-mv="n" title="Cell north (↑)" aria-label="Cell north">↑</button>
+        <button data-mv="s" title="Cell south (↓)" aria-label="Cell south">↓</button>
+        <button data-mv="e" title="Cell east (→)" aria-label="Cell east">→</button>
+      </div>
+      <button class="ok" id="bDone" title="Mark explored and go to next (E)">✓ Explored</button>
+      <button id="bRevisit" title="Flag to come back to (R)">Revisit</button>
+      <button id="bSkip" title="Nothing here, skip (S)">Skip</button>
+      <button class="pri" id="bAdd" title="Add a place at the crosshair (N)">+ Place</button>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <div id="tabs">
+      <button data-tab="explore" class="on">Explore</button>
+      <button data-tab="places">Places <span id="placeCount"></span></button>
+      <button data-tab="data">Data</button>
+      <button id="sheetToggle" aria-label="Collapse or expand panel">▾</button>
+    </div>
+    <section class="tab" id="t-explore">
+      <h2>✦ Explore the grid</h2>
+      <p class="muted" style="margin:4px 0 0">Clear the fog one tile at a time. Tap any tile to warp there.</p>
+      <div class="row" style="margin-top:6px">
+        <div style="flex:1 1 140px"><label for="size">Cell size</label>
+          <select id="size"></select></div>
+        <div style="flex:1 1 160px"><label for="order">“Next” goes to</label>
+          <select id="order">
+            <option value="near">Nearest unexplored</option>
+            <option value="rows">Row by row (region)</option>
+            <option value="rand">Random (region)</option>
+          </select></div>
+      </div>
+      <label>Region</label>
+      <div class="row"><button id="bRegion">Use current view</button><button id="bRegionClear">Clear</button></div>
+      <p class="muted" id="regionInfo" style="margin:6px 0 0"></p>
+      <div id="progWrap" class="hidden">
+        <div class="prog"><i id="progBar"></i></div>
+        <div class="muted" id="progText"></div>
+      </div>
+      <div class="stat">
+        <div><b id="sExp">0</b><span>tiles cleared</span></div>
+        <div><b id="sRev">0</b><span>side quests</span></div>
+        <div><b id="sSes">0</b><span>this run</span></div>
+      </div>
+      <div class="cellCard" id="cellCard"></div>
+      <div class="row" style="margin-top:10px"><button id="bUndo">Undo</button><button id="bClearCell">Mark unexplored</button><button id="bGoRevisit">Next revisit</button></div>
+      <details>
+        <summary>Keyboard shortcuts</summary>
+        <div class="keys">
+          <span><kbd>←↑↓→</kbd></span><span>Move one cell</span>
+          <span><kbd>E</kbd></span><span>Explored, then next</span>
+          <span><kbd>S</kbd></span><span>Skip (nothing here), then next</span>
+          <span><kbd>R</kbd></span><span>Flag to revisit</span>
+          <span><kbd>N</kbd></span><span>New place at crosshair</span>
+          <span><kbd>G</kbd></span><span>Zoom back to current cell</span>
+          <span><kbd>Ctrl Z</kbd></span><span>Undo</span>
+        </div>
+        <p class="muted">Right-click the map (desktop) to drop a place exactly there. Click a Google place label to save it with its name.</p>
+      </details>
+    </section>
+    <section class="tab hidden" id="t-places">
+      <div class="filters">
+        <input id="pq" type="search" placeholder="Search titles, notes, tags">
+        <select id="pcat" aria-label="Category filter"></select>
+        <select id="psort" aria-label="Sort">
+          <option value="new">Newest first</option>
+          <option value="rate">Highest rated</option>
+          <option value="near">Nearest to view</option>
+          <option value="az">A–Z</option>
+        </select>
+      </div>
+      <ul class="plist" id="plist"></ul>
+    </section>
+
+    <section class="tab hidden" id="t-data">
+      <div class="sec"><h2>♥ Sync devices</h2>
+      <p class="muted" style="margin:4px 0 0">Your grid and places save on this device automatically. To get them on your phone and computer, sync through a private GitHub Gist.</p>
+      <label for="ghTok">GitHub token (needs only the “gist” permission)</label>
+      <input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_… or ghp_…">
+      <label for="ghGist">Gist ID (leave blank on your first device)</label>
+      <input id="ghGist" autocomplete="off" placeholder="Created for you on first sync">
+      <div class="row" style="margin-top:10px"><button class="pri" id="bSync">Save and sync now</button><button id="bSyncOff">Turn off sync</button></div>
+      <p class="muted" id="syncStatus" style="margin:8px 0 0">Sync is off.</p></div>
+      <div class="sec"><h2>✦ Export</h2>
+      <p class="muted" style="margin:4px 0 8px">KML opens in Google My Maps and Google Earth.</p>
+      <div class="row"><button id="xKml">KML</button><button id="xGeo">GeoJSON</button><button id="xCsv">CSV</button><button id="xBak">Full backup</button></div></div>
+      <div class="sec"><h2>✦ Import</h2>
+      <p class="muted" style="margin:4px 0 8px">Restore a full backup from this app. It merges with what’s already here.</p>
+      <input type="file" id="imp" accept=".json,application/json"></div>
+      <div class="sec"><h2>✦ Maps key</h2>
+      <p class="muted" style="margin:4px 0 8px">Stored only in this browser.</p>
+      <div class="row"><button id="bKey">Change API key</button><button id="bReset">Erase all data on this device</button></div></div>
+    </section>
+  </aside>
+</div>
+</div>
+
+<div class="modal hidden" id="keyModal">
+  <div class="dlg">
+    <h2>♥ Insert coin<br><span style="font-size:11px;color:var(--mute)">(your Google Maps key)</span></h2>
+    <p class="muted">Paste your Google Maps API key. It stays in this browser and is only sent to Google.</p>
+    <ol class="steps">
+      <li>In Google Cloud Console, enable <b>Maps JavaScript API</b>.</li>
+      <li>Optional: enable <b>Geocoding API</b> (search box) and <b>Places API (New)</b> (saving Google places with their names).</li>
+      <li>Restrict the key to your site’s address under “Website restrictions”.</li>
+    </ol>
+    <label for="keyIn">API key</label>
+    <input id="keyIn" autocomplete="off" placeholder="AIza…">
+    <label for="mapIdIn">Map ID (optional, leave blank to use Google’s demo ID)</label>
+    <input id="mapIdIn" autocomplete="off">
+    <p class="muted hidden" id="keyErr" style="color:var(--accent)"></p>
+    <div class="dlgFoot"><span></span><button class="pri" id="keySave">Press start ▶</button></div>
+  </div>
+</div>
+
+<div class="modal hidden" id="placeModal">
+  <form class="dlg" id="pform">
+    <h2 id="pTitleH">New treasure!</h2>
+    <p class="muted" id="pCoords" style="margin:4px 0 0"></p>
+    <label for="pTitle">Title</label>
+    <input id="pTitle" required placeholder="What is it?">
+    <label>Category</label>
+    <div class="cats" id="pCats"></div>
+    <label>Interest</label>
+    <div class="rate" id="pRate"></div>
+    <label for="pTags">Tags (comma separated)</label>
+    <input id="pTags" placeholder="road trip, sunset, weird">
+    <label for="pNotes">Notes</label>
+    <textarea id="pNotes" rows="4" placeholder="What caught your eye, how to get there…"></textarea>
+    <label class="row" style="color:var(--ink);font-size:15px"><input type="checkbox" id="pVisited" style="width:auto"> I’ve been here in person</label>
+    <div class="links" id="pLinks"></div>
+    <div class="dlgFoot">
+      <button type="button" id="pDel">Delete</button>
+      <div class="row"><button type="button" id="pCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
+    </div>
+  </form>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+{
+// ---------- constants ----------
+const SIZES=[0.25,0.5,1,2,5,10,25,50];
+const CATS=[
+ {id:'nature',n:'Nature',c:'#2e9e5b'},{id:'view',n:'Viewpoint',c:'#2f7de1'},{id:'water',n:'Water',c:'#18a7c9'},
+ {id:'build',n:'Building',c:'#8a5cf5'},{id:'aband',n:'Abandoned',c:'#7a6a58'},{id:'food',n:'Food & drink',c:'#e88a1a'},
+ {id:'odd',n:'Oddity',c:'#e0368b'},{id:'other',n:'Other',c:'#ff4fa3'}];
+const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const KM=111.32, LS='gridExplorer.v1', LSK='gridExplorer.key';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>Date.now();
+const uid=()=>now().toString(36)+Math.random().toString(36).slice(2,8);
+
+// ---------- state ----------
+let S={cells:{},places:{},settings:{size:1,order:'near',region:null,cur:null,mapType:'hybrid',view:null}};
+try{const raw=localStorage.getItem(LS);if(raw){const o=JSON.parse(raw);S.cells=o.cells||{};S.places=o.places||{};Object.assign(S.settings,o.settings||{})}}catch(e){}
+let cfg={key:'',mapId:'',tok:'',gist:''};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem(LSK)||'{}'))}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem(LSK,JSON.stringify(cfg))}catch(e){}};
+let saveT=null;
+function save(changed){
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Could not save on this device (storage full or blocked).')}},150);
+  if(changed)scheduleSync();
+}
+const undo=[];let session=0;
+
+// ---------- grid math ----------
+const latStep=s=>s/KM;
+const rowOf=(lat,s)=>Math.floor((Math.max(-89.999,Math.min(89.999,lat))+90)/latStep(s));
+function ncol(i,s){const latC=-90+(i+.5)*latStep(s);return Math.max(1,Math.floor(360/(s/(KM*Math.max(Math.cos(latC*Math.PI/180),.01)))))}
+const colOf=(lng,i,s)=>{const n=ncol(i,s);let x=((lng+180)%360+360)%360;return Math.min(n-1,Math.floor(x/(360/n)))};
+const keyOf=(i,j,s)=>s+'|'+i+'|'+j;
+function parse(k){const [s,i,j]=k.split('|').map(Number);return {s,i,j}}
+function cellAt(lat,lng,s=S.settings.size){const i=rowOf(lat,s);return {s,i,j:colOf(lng,i,s)}}
+function bounds({s,i,j}){const ls=latStep(s),n=ncol(i,s),w=360/n;const south=-90+i*ls;return {s:south,n:south+ls,w:-180+j*w,e:-180+(j+1)*w}}
+function center(c){const b=bounds(c);return {lat:(b.s+b.n)/2,lng:(b.w+b.e)/2}}
+function wrapJ(j,i,s){const n=ncol(i,s);return ((j%n)+n)%n}
+function neighbor(c,d){
+  const {s,i,j}=c;
+  if(d==='e')return {s,i,j:wrapJ(j+1,i,s)};
+  if(d==='w')return {s,i,j:wrapJ(j-1,i,s)};
+  const ni=d==='n'?i+1:i-1;const maxRow=Math.floor(180/latStep(s))-1;
+  if(ni<0||ni>maxRow)return c;
+  return {s,i:ni,j:colOf(center(c).lng,ni,s)};
+}
+const st=k=>{const v=S.cells[k];return v&&v[0]!=='u'?v[0]:''};
+const done=k=>{const x=st(k);return x==='e'||x==='k'};
+
+// region helpers
+function inRegion(c){const r=S.settings.region;if(!r)return true;const p=center(c);return p.lat>=r.s&&p.lat<=r.n&&p.lng>=r.w&&p.lng<=r.e}
+function regionRows(s){const r=S.settings.region;const out=[];if(!r)return out;
+  for(let i=rowOf(r.s,s);i<=rowOf(r.n,s);i++){const latC=-90+(i+.5)*latStep(s);if(latC<r.s||latC>r.n)continue;
+    const n=ncol(i,s),w=360/n;const j0=Math.ceil((r.w+180)/w-.5),j1=Math.floor((r.e+180)/w-.5);if(j1>=j0)out.push([i,j0,j1])}
+  return out}
+
+// ---------- map ----------
+let map,proj,markers=new Map(),geocoder=null,AdvMarker=null;
+const fog=$('fog'),ctx=fog.getContext('2d');
+
+function showKeyModal(err){
+  $('keyIn').value=cfg.key||'';$('mapIdIn').value=cfg.mapId||'';
+  $('keyErr').textContent=err||'';$('keyErr').classList.toggle('hidden',!err);
+  $('keyModal').classList.remove('hidden');setTimeout(()=>$('keyIn').focus(),50);
+}
+$('keySave').onclick=()=>{
+  const k=$('keyIn').value.trim();if(!k){$('keyErr').textContent='Paste your key first.';$('keyErr').classList.remove('hidden');return}
+  const changed=k!==cfg.key||$('mapIdIn').value.trim()!==cfg.mapId;
+  cfg.key=k;cfg.mapId=$('mapIdIn').value.trim();saveCfg();
+  if(window.google&&window.google.maps&&changed){location.reload();return}
+  $('keyModal').classList.add('hidden');loadMaps();
+};
+$('bKey').onclick=()=>showKeyModal();
+
+window.gm_authFailure=()=>showKeyModal('Google refused this key. Check that Maps JavaScript API is enabled, billing is on, and the key allows this website’s address.');
+function loadMaps(){
+  if(window.google&&window.google.maps)return;
+  window.__geInit=initMap;
+  const sc=document.createElement('script');
+  sc.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(cfg.key)+'&v=weekly&loading=async&libraries=marker,geometry&callback=__geInit';
+  sc.async=true;sc.onerror=()=>showKeyModal('Could not reach Google Maps. Check your connection.');
+  document.head.appendChild(sc);
+}
+
+async function initMap(){
+  const {Map:GMap,OverlayView}=await google.maps.importLibrary('maps');
+  try{AdvMarker=(await google.maps.importLibrary('marker')).AdvancedMarkerElement}catch(e){}
+  const v=S.settings.view||{lat:47.6,lng:-122.33,z:12};
+  map=new GMap($('map'),{center:{lat:v.lat,lng:v.lng},zoom:v.z,mapTypeId:S.settings.mapType||'hybrid',
+    mapId:cfg.mapId||'DEMO_MAP_ID',tilt:0,heading:0,rotateControl:false,mapTypeControl:false,fullscreenControl:false,
+    streetViewControl:true,clickableIcons:true,gestureHandling:'greedy',isFractionalZoomEnabled:false,
+    zoomControlOptions:{position:google.maps.ControlPosition.RIGHT_TOP},streetViewControlOptions:{position:google.maps.ControlPosition.RIGHT_TOP}});
+  class P extends OverlayView{onAdd(){}draw(){redraw()}onRemove(){}}
+  proj=new P();proj.setMap(map);
+  map.addListener('bounds_changed',redraw);
+  map.addListener('idle',()=>{const c=map.getCenter();S.settings.view={lat:c.lat(),lng:c.lng(),z:map.getZoom()};save(false)});
+  map.addListener('click',onMapClick);
+  map.addListener('contextmenu',e=>openPlace(null,{lat:e.latLng.lat(),lng:e.latLng.lng()}));
+  map.getStreetView().addListener('visible_changed',()=>{const vis=map.getStreetView().getVisible();$('bar').classList.toggle('hidden',vis);fog.classList.toggle('hidden',vis);$('cross').classList.toggle('hidden',vis)});
+  new ResizeObserver(redraw).observe($('mapWrap'));
+  setMapType(S.settings.mapType||'hybrid');
+  if(!S.settings.cur){const c=map.getCenter();S.settings.cur=keyOf(...Object.values(cellAt(c.lat(),c.lng())).slice(1),S.settings.size)}
+  renderMarkers();renderAll();
+}
+
+function setMapType(t){S.settings.mapType=t;map&&map.setMapTypeId(t);document.querySelectorAll('#mapType button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));save(false)}
+document.querySelectorAll('#mapType button').forEach(b=>b.onclick=()=>setMapType(b.dataset.t));
+
+let raf=0;
+function redraw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawFog()})}
+function drawFog(){
+  const W=fog.clientWidth,H=fog.clientHeight,dpr=window.devicePixelRatio||1;
+  if(fog.width!==Math.round(W*dpr)||fog.height!==Math.round(H*dpr)){fog.width=Math.round(W*dpr);fog.height=Math.round(H*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  if(!map||!proj||!proj.getProjection())return;
+  const b=map.getBounds();if(!b)return;
+  const pr=proj.getProjection(),s=S.settings.size;
+  const sw=b.getSouthWest(),ne=b.getNorthEast();
+  const i0=rowOf(sw.lat(),s),i1=rowOf(ne.lat(),s);
+  let west=sw.lng(),east=ne.lng();if(east<west)east+=360;
+  const rows=i1-i0+1;const approxCols=Math.ceil((east-west)/(360/ncol(Math.round((i0+i1)/2),s)))+1;
+  const tooMany=rows*approxCols>4000||(east-west)>=359;
+  $('zoomHint').classList.toggle('hidden',!tooMany);
+  const px=(lat,lng)=>pr.fromLatLngToContainerPixel(new google.maps.LatLng(lat,lng,true));
+  const curK=S.settings.cur;
+  if(!tooMany){
+    for(let i=i0;i<=i1;i++){
+      const n=ncol(i,s),w=360/n;const ja=Math.floor((west+180)/w),jb=Math.floor((east+180)/w);
+      for(let jj=ja;jj<=jb;jj++){
+        const j=((jj%n)+n)%n,k=keyOf(i,j,s);const cb=bounds({s,i,j});
+        const off=(jj-j)*w;// shift for antimeridian continuity
+        const a=px(cb.n,cb.w+off),c=px(cb.s,cb.e+off);
+        const x=a.x,y=a.y,ww=c.x-a.x,hh=c.y-a.y;
+        const v=st(k);
+        if(!v){ctx.fillStyle='rgba(59,23,71,.5)';ctx.fillRect(x,y,ww,hh)}
+        else if(v==='k'){ctx.fillStyle='rgba(185,140,255,.22)';ctx.fillRect(x,y,ww,hh)}
+        else if(v==='r'){ctx.fillStyle='rgba(255,79,163,.22)';ctx.fillRect(x,y,ww,hh)}
+        if(ww>6){ctx.strokeStyle='rgba(255,208,230,.4)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,ww,hh)}
+        if(v==='r'&&ww>6){ctx.strokeStyle='#ff4fa3';ctx.lineWidth=3;ctx.strokeRect(x+2,y+2,ww-4,hh-4)}
+      }
+    }
+  }
+  // region outline
+  const r=S.settings.region;
+  if(r){const a=px(r.n,r.w),c=px(r.s,r.e);ctx.setLineDash([6,6]);ctx.strokeStyle='#ffd84f';ctx.lineWidth=3;ctx.strokeRect(a.x,a.y,c.x-a.x,c.y-a.y);ctx.setLineDash([])}
+  // current cell
+  if(curK){const c=parse(curK);if(c.s===s){const cb=bounds(c);const a=px(cb.n,cb.w),d=px(cb.s,cb.e);
+    ctx.lineWidth=6;ctx.strokeStyle='#ffffff';ctx.strokeRect(a.x,a.y,d.x-a.x,d.y-a.y);
+    ctx.lineWidth=3;ctx.strokeStyle='#ff4fa3';ctx.strokeRect(a.x,a.y,d.x-a.x,d.y-a.y)}}
+}
+
+// ---------- cells ----------
+function curCell(){let c=S.settings.cur?parse(S.settings.cur):null;
+  if(!c||c.s!==S.settings.size){const ctr=c?center(c):(map?{lat:map.getCenter().lat(),lng:map.getCenter().lng()}:{lat:0,lng:0});c=cellAt(ctr.lat,ctr.lng);S.settings.cur=keyOf(c.i,c.j,c.s)}
+  return c}
+function goCell(c,fit=true){
+  S.settings.cur=keyOf(c.i,c.j,c.s);save(false);
+  if(map&&fit){const b=bounds(c);const pad=window.innerWidth<900?{top:40,bottom:120,left:16,right:16}:{top:50,bottom:110,left:50,right:50};
+    map.fitBounds({south:b.s,north:b.n,west:b.w,east:b.e},pad)}
+  renderAll();
+}
+function setStatus(k,v){undo.push({t:'cell',k,prev:S.cells[k]||null});if(undo.length>200)undo.shift();
+  S.cells[k]=[v,now()];if(v==='e'||v==='k')session++;save(true)}
+function markAndNext(v){const c=curCell(),k=keyOf(c.i,c.j,c.s);setStatus(k,v);const n=findNext(c);if(n)goCell(n);else{toast(S.settings.region?'★ LEVEL COMPLETE! ★ Every tile in this region is cleared.':'No unexplored cells nearby.');renderAll()}}
+function findNext(c){
+  const o=S.settings.order,s=c.s,r=S.settings.region;
+  if((o==='rows'||o==='rand')&&r){
+    const rows=regionRows(s);
+    if(o==='rows'){ // snake from north-west
+      rows.sort((a,b)=>b[0]-a[0]);
+      for(let x=0;x<rows.length;x++){const [i,j0,j1]=rows[x];
+        if(x%2===0){for(let j=j0;j<=j1;j++)if(!done(keyOf(i,j,s)))return {s,i,j}}
+        else{for(let j=j1;j>=j0;j--)if(!done(keyOf(i,j,s)))return {s,i,j}}}
+      return null}
+    const tot=rows.reduce((a,[i,j0,j1])=>a+j1-j0+1,0);
+    for(let t=0;t<800;t++){let n=Math.floor(Math.random()*tot);for(const [i,j0,j1] of rows){const L=j1-j0+1;if(n<L){const k=keyOf(i,j0+n,s);if(!done(k))return {s,i,j:j0+n};break}n-=L}}
+    for(const [i,j0,j1] of rows)for(let j=j0;j<=j1;j++)if(!done(keyOf(i,j,s)))return {s,i,j};
+    return null}
+  if(o==='rand'){for(let t=0;t<400;t++){let x=c;const steps=Math.floor(Math.random()*40);for(let q=0;q<steps;q++)x=neighbor(x,'nsew'[Math.floor(Math.random()*4)]);if(!done(keyOf(x.i,x.j,s)))return x}}
+  // nearest unexplored: expanding rings
+  const ctr=center(c);
+  for(let rad=1;rad<=80;rad++){let best=null,bd=1e9;
+    for(let di=-rad;di<=rad;di++){const i=c.i+di;if(i<0||i>=Math.floor(180/latStep(s)))continue;
+      const jc=colOf(ctr.lng,i,s);
+      for(let dj=-rad;dj<=rad;dj++){if(Math.abs(di)!==rad&&Math.abs(dj)!==rad)continue;
+        const j=wrapJ(jc+dj,i,s),cc={s,i,j};if(done(keyOf(i,j,s))||!inRegion(cc))continue;
+        const d=di*di+dj*dj+(di>0?0:.01);if(d<bd){bd=d;best=cc}}}
+    if(best)return best}
+  return null}
+
+// ---------- map clicks ----------
+async function onMapClick(e){
+  if(e.placeId){e.stop();const ll={lat:e.latLng.lat(),lng:e.latLng.lng()};let name='';
+    try{const {Place}=await google.maps.importLibrary('places');const p=new Place({id:e.placeId});await p.fetchFields({fields:['displayName']});name=p.displayName||''}catch(err){}
+    openPlace(null,ll,{title:name,gid:e.placeId});return}
+  const c=cellAt(e.latLng.lat(),e.latLng.lng());S.settings.cur=keyOf(c.i,c.j,c.s);save(false);renderAll();
+}
+
+// ---------- places ----------
+const live=()=>Object.values(S.places).filter(p=>!p.del);
+function renderMarkers(){
+  if(!map||!AdvMarker)return;
+  const seen=new Set();
+  for(const p of live()){seen.add(p.id);let m=markers.get(p.id);
+    const el=document.createElement('div');el.className='pin';el.style.background=(CAT[p.cat]||CAT.other).c;el.title=p.title||'Untitled';
+    if(m){m.position={lat:p.lat,lng:p.lng};m.content=el;m.title=p.title||''}
+    else{m=new AdvMarker({map,position:{lat:p.lat,lng:p.lng},content:el,title:p.title||'',gmpClickable:true});
+      m.addListener('gmp-click',()=>openPlace(m.__id));markers.set(p.id,m)}
+    m.__id=p.id}
+  for(const [id,m] of markers)if(!seen.has(id)){m.map=null;markers.delete(id)}
+}
+let editing=null,draft=null;
+function openPlace(id,ll,pre){
+  const p=id?S.places[id]:null;editing=id;
+  draft=p?{...p}:{id:uid(),lat:ll.lat,lng:ll.lng,title:pre?.title||'',cat:'other',rate:3,tags:[],notes:'',visited:false,gid:pre?.gid||'',created:now()};
+  $('pTitleH').textContent=p?'Edit treasure':'New treasure!';
+  $('pCoords').textContent=draft.lat.toFixed(5)+', '+draft.lng.toFixed(5);
+  $('pTitle').value=draft.title;$('pTags').value=(draft.tags||[]).join(', ');$('pNotes').value=draft.notes||'';$('pVisited').checked=!!draft.visited;
+  $('pDel').classList.toggle('hidden',!p);
+  renderCats();renderRate();
+  const q=draft.lat.toFixed(6)+','+draft.lng.toFixed(6);
+  const gm='https://www.google.com/maps/search/?api=1&query='+q+(draft.gid?'&query_place_id='+encodeURIComponent(draft.gid):'');
+  $('pLinks').innerHTML='<a href="'+esc(gm)+'" target="_blank" rel="noopener">Open in Google Maps</a>'+
+    '<a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+q+'" target="_blank" rel="noopener">Street View (new tab)</a>'+
+    '<a href="#" id="pSV">Street View here</a><a href="#" id="pCopy">Copy coordinates</a>';
+  $('pSV').onclick=ev=>{ev.preventDefault();streetView(draft)};
+  $('pCopy').onclick=ev=>{ev.preventDefault();navigator.clipboard?.writeText(q).then(()=>toast('Copied '+q),()=>toast(q))};
+  $('placeModal').classList.remove('hidden');setTimeout(()=>$('pTitle').focus(),50);
+}
+function renderCats(){$('pCats').innerHTML=CATS.map(c=>'<button type="button" data-c="'+c.id+'" class="'+(draft.cat===c.id?'on':'')+'"><span class="dot" style="margin:0;width:12px;height:12px;background:'+c.c+'"></span>'+esc(c.n)+'</button>').join('');
+  $('pCats').querySelectorAll('button').forEach(b=>b.onclick=()=>{draft.cat=b.dataset.c;renderCats()})}
+function renderRate(){$('pRate').innerHTML=[1,2,3,4,5].map(n=>'<button type="button" data-n="'+n+'" class="'+(n<=draft.rate?'on':'')+'" aria-label="'+n+' of 5">★</button>').join('');
+  $('pRate').querySelectorAll('button').forEach(b=>b.onclick=()=>{draft.rate=+b.dataset.n;renderRate()})}
+function closePlace(){$('placeModal').classList.add('hidden');editing=null;draft=null}
+$('pCancel').onclick=closePlace;
+$('placeModal').addEventListener('click',e=>{if(e.target.id==='placeModal')closePlace()});
+$('pform').onsubmit=e=>{e.preventDefault();
+  draft.title=$('pTitle').value.trim()||'Untitled';draft.tags=$('pTags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  draft.notes=$('pNotes').value;draft.visited=$('pVisited').checked;draft.upd=now();
+  undo.push({t:'place',id:draft.id,prev:S.places[draft.id]?{...S.places[draft.id]}:null});
+  S.places[draft.id]=draft;
+  // a find makes its cell explored
+  const c=cellAt(draft.lat,draft.lng),k=keyOf(c.i,c.j,c.s);if(!st(k))S.cells[k]=['e',now()];
+  save(true);closePlace();renderMarkers();renderAll();toast('✦ Treasure saved! ✦');
+};
+$('pDel').onclick=()=>{if(!editing)return;const p=S.places[editing];undo.push({t:'place',id:editing,prev:{...p}});
+  S.places[editing]={id:p.id,del:true,upd:now()};save(true);closePlace();renderMarkers();renderAll();toast('Deleted. Press Undo to bring it back.')};
+function streetView(p){closePlace();const sv=new google.maps.StreetViewService();
+  sv.getPanorama({location:{lat:p.lat,lng:p.lng},radius:200},(d,s)=>{if(s==='OK'){const pano=map.getStreetView();pano.setPano(d.location.pano);pano.setVisible(true)}else toast('No Street View within 200 m of this spot.')})}
+
+// ---------- rendering ----------
+function renderAll(){
+  redraw();
+  const s=S.settings.size,pre=s+'|';
+  let e=0,rv=0;for(const k in S.cells){if(!k.startsWith(pre))continue;const v=S.cells[k][0];if(v==='e'||v==='k')e++;else if(v==='r')rv++}
+  $('sExp').textContent=e.toLocaleString();$('sRev').textContent=rv;$('sSes').textContent=session;
+  $('size').value=String(s);$('order').value=S.settings.order;
+  const r=S.settings.region;
+  $('regionInfo').textContent=r?'Region set ('+(r.n-r.s).toFixed(2)+'° × '+(r.e-r.w).toFixed(2)+'°). “Next” stays inside the yellow box.':'No region. “Next” searches outward from the current cell.';
+  $('progWrap').classList.toggle('hidden',!r);
+  if(r){const rows=regionRows(s);let tot=0,dn=0;for(const [i,j0,j1] of rows){tot+=j1-j0+1}
+    for(const k in S.cells){if(!k.startsWith(pre)||!done(k))continue;const c=parse(k);if(inRegion(c))dn++}
+    const pct=tot?dn/tot*100:0;$('progBar').style.width=pct.toFixed(1)+'%';
+    $('progText').textContent=dn.toLocaleString()+' of '+tot.toLocaleString()+' cells done ('+(pct<1&&pct>0?pct.toFixed(2):pct.toFixed(1))+'%)'}
+  // current cell card
+  const c=curCell(),k=keyOf(c.i,c.j,c.s),v=st(k),ctr=center(c);
+  const lab={e:['Explored','b-e'],r:['Revisit','b-r'],k:['Skipped','b-k'],'':['Unexplored','']}[v];
+  const b=bounds(c);const inCell=live().filter(p=>p.lat>=b.s&&p.lat<b.n&&p.lng>=b.w&&p.lng<b.e);
+  $('cellCard').innerHTML='<div class="row" style="justify-content:space-between"><h3>Current cell</h3><span class="badge '+lab[1]+'">'+lab[0]+'</span></div>'+
+    '<div class="muted">'+ctr.lat.toFixed(4)+', '+ctr.lng.toFixed(4)+' · '+s+' km cell</div>'+
+    (inCell.length?'<div style="margin-top:8px;font-size:14px">'+inCell.length+' place'+(inCell.length>1?'s':'')+' here: '+inCell.map(p=>esc(p.title)).join(', ')+'</div>':'')+
+    '<div class="row" style="margin-top:8px"><button id="bGoCur">Zoom to cell</button><a class="muted" target="_blank" rel="noopener" href="https://www.google.com/maps/@'+ctr.lat.toFixed(6)+','+ctr.lng.toFixed(6)+','+Math.max(8,Math.round(16-Math.log2(s)))+'z/data=!3m1!1e3">Open in Google Maps ↗</a></div>';
+  $('bGoCur').onclick=()=>goCell(curCell());
+  renderList();
+}
+function renderList(){
+  const L=live();$('placeCount').textContent=L.length?'('+L.length+')':'';
+  const q=$('pq').value.trim().toLowerCase(),cat=$('pcat').value,so=$('psort').value;
+  let a=L.filter(p=>(!cat||p.cat===cat)&&(!q||[p.title,p.notes,(p.tags||[]).join(' ')].join(' ').toLowerCase().includes(q)));
+  const mc=map?map.getCenter():null;
+  const dist=p=>mc?Math.hypot(p.lat-mc.lat(),(p.lng-mc.lng())*Math.cos(p.lat*Math.PI/180)):0;
+  a.sort(so==='rate'?(x,y)=>(y.rate||0)-(x.rate||0):so==='near'?(x,y)=>dist(x)-dist(y):so==='az'?(x,y)=>(x.title||'').localeCompare(y.title||''):(x,y)=>(y.created||0)-(x.created||0));
+  $('plist').innerHTML=a.length?a.map(p=>'<li data-id="'+esc(p.id)+'"><span class="dot" style="background:'+(CAT[p.cat]||CAT.other).c+'"></span><div><b>'+esc(p.title)+'</b><small>'+esc((CAT[p.cat]||CAT.other).n)+((p.tags||[]).length?' · '+esc(p.tags.join(', ')):'')+(p.visited?' · visited':'')+'</small>'+(p.notes?'<small>'+esc(p.notes.slice(0,110))+(p.notes.length>110?'…':'')+'</small>':'')+'</div><span class="stars">'+'★'.repeat(p.rate||0)+'</span></li>').join('')
+    :'<li class="empty" style="display:block;cursor:default">'+(L.length?'No places match.':'No treasures yet! Tap “+ Place” when something sparkles ✦')+'</li>';
+  $('plist').querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>{const p=S.places[li.dataset.id];if(map){map.panTo({lat:p.lat,lng:p.lng});if(map.getZoom()<15)map.setZoom(16)}openPlace(p.id)});
+}
+
+// ---------- controls ----------
+$('size').innerHTML=SIZES.map(s=>'<option value="'+s+'">'+(s<1?s*1000+' m':s+' km')+(s<=1?' · city':s>=10?' · countryside':'')+'</option>').join('');
+$('pcat').innerHTML='<option value="">All categories</option>'+CATS.map(c=>'<option value="'+c.id+'">'+esc(c.n)+'</option>').join('');
+$('size').onchange=()=>{const old=curCell(),ctr=center(old);S.settings.size=+$('size').value;const c=cellAt(ctr.lat,ctr.lng);goCell(c)};
+$('order').onchange=()=>{S.settings.order=$('order').value;save(false);if(S.settings.order!=='near'&&!S.settings.region)toast('Set a region first: frame an area on the map, then tap “Use current view”.')};
+$('bRegion').onclick=()=>{if(!map)return;const b=map.getBounds(),sw=b.getSouthWest(),ne=b.getNorthEast();
+  if(ne.lng()<sw.lng()){toast('Regions across the date line aren’t supported yet.');return}
+  S.settings.region={s:sw.lat(),n:ne.lat(),w:sw.lng(),e:ne.lng()};save(false);renderAll();toast('Region set to the current view.')};
+$('bRegionClear').onclick=()=>{S.settings.region=null;save(false);renderAll()};
+document.querySelectorAll('#pad button').forEach(b=>b.onclick=()=>goCell(neighbor(curCell(),b.dataset.mv)));
+$('bDone').onclick=()=>markAndNext('e');
+$('bSkip').onclick=()=>markAndNext('k');
+$('bRevisit').onclick=()=>{const c=curCell(),k=keyOf(c.i,c.j,c.s);setStatus(k,st(k)==='r'?'u':'r');renderAll()};
+$('bAdd').onclick=()=>{if(!map)return;const c=map.getCenter();openPlace(null,{lat:c.lat(),lng:c.lng()})};
+$('bClearCell').onclick=()=>{const c=curCell();setStatus(keyOf(c.i,c.j,c.s),'u');renderAll()};
+$('bGoRevisit').onclick=()=>{const s=S.settings.size,cc=center(curCell());let best=null,bd=1e9;
+  for(const k in S.cells){if(S.cells[k][0]!=='r')continue;const c=parse(k);if(c.s!==s)continue;const p=center(c);const d=Math.hypot(p.lat-cc.lat,p.lng-cc.lng);if(d>1e-9&&d<bd){bd=d;best=c}}
+  best?goCell(best):toast('No cells flagged to revisit at this cell size.')};
+function doUndo(){const u=undo.pop();if(!u){toast('Nothing to undo');return}
+  if(u.t==='cell'){S.cells[u.k]=u.prev?[...u.prev.slice(0,1),now()]:['u',now()];if(session>0)session--;const c=parse(u.k);if(c.s===S.settings.size)S.settings.cur=u.k}
+  else{S.places[u.id]=u.prev?{...u.prev,upd:now()}:{id:u.id,del:true,upd:now()};renderMarkers()}
+  save(true);renderAll();toast('↶ Rewound!')}
+$('bUndo').onclick=doUndo;
+['pq','pcat','psort'].forEach(id=>$(id).addEventListener('input',renderList));
+document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('hidden',t.id!=='t-'+b.dataset.tab));
+  $('panel').classList.remove('min');$('sheetToggle').textContent='▾';if(b.dataset.tab==='places')renderList()});
+$('sheetToggle').onclick=()=>{const m=$('panel').classList.toggle('min');$('sheetToggle').textContent=m?'▴':'▾'};
+
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select')||!$('placeModal').classList.contains('hidden')){if(e.key==='Escape')closePlace();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const mv={ArrowLeft:'w',ArrowRight:'e',ArrowUp:'n',ArrowDown:'s'}[e.key];
+  if(mv){e.preventDefault();goCell(neighbor(curCell(),mv));return}
+  const k=e.key.toLowerCase();
+  if(k==='e')markAndNext('e');else if(k==='s')markAndNext('k');else if(k==='r')$('bRevisit').click();else if(k==='n')$('bAdd').click();else if(k==='g')goCell(curCell());
+});
+
+// search
+$('search').addEventListener('keydown',async e=>{if(e.key!=='Enter'||!map)return;const v=e.target.value.trim();if(!v)return;
+  const m=v.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if(m){map.setCenter({lat:+m[1],lng:+m[2]});map.setZoom(15);e.target.blur();return}
+  try{if(!geocoder){const {Geocoder}=await google.maps.importLibrary('geocoding');geocoder=new Geocoder()}
+    const r=await geocoder.geocode({address:v});const g=r.results[0];if(!g){toast('Nothing found.');return}
+    g.geometry.viewport?map.fitBounds(g.geometry.viewport):map.setCenter(g.geometry.location);e.target.blur()}
+  catch(err){toast('Search needs the Geocoding API enabled for your key. You can always paste “lat, lng”.')}});
+
+// ---------- toast ----------
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),3200)}
+
+// ---------- export / import ----------
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const stamp=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const xml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+$('xKml').onclick=()=>{const L=live();
+  const body=CATS.map(c=>{const ps=L.filter(p=>(p.cat||'other')===c.id);if(!ps.length)return'';
+    return '<Folder><name>'+xml(c.n)+'</name>'+ps.map(p=>'<Placemark><name>'+xml(p.title)+'</name><description>'+xml([p.notes,(p.tags||[]).length?'Tags: '+p.tags.join(', '):'','Interest: '+(p.rate||0)+'/5',p.visited?'Visited':''].filter(Boolean).join('\n'))+'</description><Point><coordinates>'+p.lng+','+p.lat+',0</coordinates></Point></Placemark>').join('')+'</Folder>'}).join('');
+  download('grid-explorer-places-'+stamp()+'.kml','<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Grid Explorer places</name>'+body+'</Document></kml>','application/vnd.google-earth.kml+xml')};
+$('xGeo').onclick=()=>download('grid-explorer-places-'+stamp()+'.geojson',JSON.stringify({type:'FeatureCollection',features:live().map(p=>({type:'Feature',geometry:{type:'Point',coordinates:[p.lng,p.lat]},properties:{title:p.title,category:(CAT[p.cat]||CAT.other).n,rating:p.rate,tags:p.tags,notes:p.notes,visited:!!p.visited}}))},null,1),'application/geo+json');
+$('xCsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  download('grid-explorer-places-'+stamp()+'.csv',['title,category,rating,lat,lng,tags,notes,visited,google_maps_url'].concat(live().map(p=>[p.title,(CAT[p.cat]||CAT.other).n,p.rate,p.lat,p.lng,(p.tags||[]).join('; '),p.notes,p.visited?'yes':'','https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lng].map(q).join(','))).join('\n'),'text/csv')};
+$('xBak').onclick=()=>download('grid-explorer-backup-'+stamp()+'.json',JSON.stringify({app:'grid-explorer',v:1,cells:S.cells,places:S.places}),'application/json');
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());
+    if(o.app==='grid-explorer'){merge(o);toast('Backup merged.')}
+    else toast('That file isn’t a Grid Explorer backup.');
+    save(true);renderMarkers();renderAll()}catch(err){toast('Could not read that file.')}
+  e.target.value=''};
+$('bReset').onclick=()=>{const b=$('bReset');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to erase everything';setTimeout(()=>{b.dataset.arm='';b.textContent='Erase all data on this device'},4000);return}
+  try{localStorage.removeItem(LS)}catch(e){}location.reload()};
+
+// ---------- sync (GitHub Gist) ----------
+const FILE='grid-explorer.json';
+function merge(o){
+  for(const k in o.cells||{}){const a=S.cells[k],b=o.cells[k];if(!a||(b[1]||0)>(a[1]||0))S.cells[k]=b}
+  for(const id in o.places||{}){const a=S.places[id],b=o.places[id];if(!a||(b.upd||b.created||0)>(a.upd||a.created||0))S.places[id]=b}
+}
+let syncT=null,syncing=false,again=false;
+function scheduleSync(){if(!cfg.tok)return;clearTimeout(syncT);syncT=setTimeout(sync,4000)}
+async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+cfg.tok,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
+  if(!r.ok)throw new Error(r.status===401?'GitHub rejected the token.':r.status===404?'Gist not found. Check the ID, or clear it to create a new one.':'GitHub error '+r.status);return r.json()}
+async function sync(){
+  if(!cfg.tok)return;if(syncing){again=true;return}syncing=true;$('syncStatus').textContent='Syncing…';
+  try{
+    if(cfg.gist){const g=await gh('/gists/'+encodeURIComponent(cfg.gist));const f=g.files&&g.files[FILE];
+      if(f){let txt=f.content;if(f.truncated){const r=await fetch(f.raw_url);txt=await r.text()}
+        try{merge(JSON.parse(txt))}catch(e){}}}
+    const content=JSON.stringify({app:'grid-explorer',v:1,cells:S.cells,places:S.places});
+    if(cfg.gist)await gh('/gists/'+encodeURIComponent(cfg.gist),{method:'PATCH',body:JSON.stringify({files:{[FILE]:{content}}})});
+    else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Grid Explorer data',public:false,files:{[FILE]:{content}}})});cfg.gist=g.id;saveCfg();$('ghGist').value=g.id}
+    save(false);renderMarkers();renderAll();
+    $('syncStatus').textContent='Synced at '+new Date().toLocaleTimeString()+'. On your other device, enter the same token and Gist ID: '+cfg.gist;
+  }catch(err){$('syncStatus').textContent='Sync failed: '+err.message}
+  syncing=false;if(again){again=false;scheduleSync()}
+}
+$('ghTok').value=cfg.tok;$('ghGist').value=cfg.gist;
+$('bSync').onclick=()=>{cfg.tok=$('ghTok').value.trim();cfg.gist=$('ghGist').value.trim();saveCfg();if(!cfg.tok){$('syncStatus').textContent='Paste a GitHub token first.';return}sync()};
+$('bSyncOff').onclick=()=>{cfg.tok='';saveCfg();$('ghTok').value='';$('syncStatus').textContent='Sync is off. Your Gist ID is kept so you can turn it back on.'};
+window.addEventListener('focus',()=>{if(cfg.tok)scheduleSync()});
+if(cfg.tok){$('syncStatus').textContent='Sync on (Gist '+cfg.gist+').';setTimeout(sync,1500)}
+
+// ---------- boot ----------
+if(window.innerWidth<900){$('panel').classList.add('min');$('sheetToggle').textContent='▴'}
+renderAll();
+if(cfg.key)loadMaps();else showKeyModal();
+}
+</script>
+</body>
+</html>
