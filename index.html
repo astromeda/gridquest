@@ -104,6 +104,18 @@ details{padding:6px 14px 12px;margin-top:18px}
 details summary{cursor:pointer;font:10px/2.6 var(--px);color:var(--lavD);list-style:none}
 details summary::before{content:"✦ "}
 .sec{padding:16px;margin-bottom:16px}
+.areaBox{padding:14px;margin-top:14px}
+.areaBox h3{font-size:11px;color:var(--pinkD)}
+.alist,.pickl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.alist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--soft);cursor:pointer;border:2px solid transparent}
+.alist li.on{border-color:var(--pink);background:light-dark(#fff,#3d2354)}
+.alist b{overflow-wrap:anywhere}.alist small{color:var(--mute);font-size:13px}
+.alist .prog{grid-column:1/-1;margin:2px 0 0;height:16px;padding:2px;background:light-dark(#fff,#2e1a40)}
+.alist li.on .prog{background:var(--soft)}
+.alist .pct{font:10px var(--px);color:var(--mintD)}
+.alist .x{min-height:32px;min-width:32px;padding:0;border-radius:10px;font-size:16px;box-shadow:0 2px 0 var(--line)}
+.pickl button{width:100%;text-align:left;display:block;padding:8px 12px;min-height:48px;background:light-dark(#fff,#3d2354)}
+.pickl small{display:block;color:var(--mute);font-weight:400;font-size:13px}
 .sec:nth-child(1) h2{color:var(--pinkD)}.sec:nth-child(2) h2{color:var(--mintD)}.sec:nth-child(3) h2{color:var(--skyD)}.sec:nth-child(4) h2{color:var(--lavD)}
 #xKml:where(:not(#map *)){background:var(--sun);box-shadow:0 4px 0 var(--sunD)}#xGeo:where(:not(#map *)){background:#bfe9ff;box-shadow:0 4px 0 var(--skyD)}
 #xCsv:where(:not(#map *)){background:#d9ccff;box-shadow:0 4px 0 var(--lavD)}#xBak:where(:not(#map *)){background:var(--mint);color:#fff;box-shadow:0 4px 0 var(--mintD)}
@@ -179,17 +191,29 @@ ol.steps{padding-left:22px;font-size:16px}ol.steps li{margin:4px 0}
         <div style="flex:1 1 160px"><label for="order">“Next” goes to</label>
           <select id="order">
             <option value="near">Nearest unexplored</option>
-            <option value="rows">Row by row (region)</option>
-            <option value="rand">Random (region)</option>
+            <option value="rows">Row by row (in target)</option>
+            <option value="rand">Random (in target)</option>
           </select></div>
       </div>
-      <label>Region</label>
-      <div class="row"><button id="bRegion">Use current view</button><button id="bRegionClear">Clear</button></div>
-      <p class="muted" id="regionInfo" style="margin:6px 0 0"></p>
+      <div class="card areaBox">
+        <h3>♥ Town quest</h3>
+        <p class="muted" style="margin:4px 0 10px">Track how much of a municipality, city or village you’ve cleared.</p>
+        <button id="bHere" class="pri" style="width:100%">Town I’m looking at</button>
+        <form class="row" id="areaForm" style="margin-top:8px;flex-wrap:nowrap"><input id="areaQ" type="search" placeholder="…or search a town" enterkeyhint="search"><button id="bAreaFind" type="submit">Find</button></form>
+        <div id="areaPick" class="hidden"></div>
+        <ul class="alist" id="alist"></ul>
+        <p class="muted" style="margin:10px 0 0;font-size:13px">Borders © OpenStreetMap contributors</p>
+      </div>
+      <p class="muted" id="regionInfo" style="margin:10px 0 0"></p>
       <div id="progWrap" class="hidden">
         <div class="prog"><i id="progBar"></i></div>
         <div class="muted" id="progText"></div>
       </div>
+      <details>
+        <summary>Rectangle region</summary>
+        <p class="muted" style="margin:0 0 8px">Instead of a town, use whatever is on screen as your target area.</p>
+        <div class="row"><button id="bRegion">Use current view</button><button id="bRegionClear">Clear target</button></div>
+      </details>
       <div class="stat">
         <div><b id="sExp">0</b><span>tiles cleared</span></div>
         <div><b id="sRev">0</b><span>side quests</span></div>
@@ -296,9 +320,13 @@ ol.steps{padding-left:22px;font-size:16px}ol.steps li{margin:4px 0}
 // ---------- constants ----------
 const SIZES=[0.25,0.5,1,2,5,10,25,50];
 const CATS=[
- {id:'nature',n:'Nature',c:'#2e9e5b'},{id:'view',n:'Viewpoint',c:'#2f7de1'},{id:'water',n:'Water',c:'#18a7c9'},
- {id:'build',n:'Building',c:'#8a5cf5'},{id:'aband',n:'Abandoned',c:'#7a6a58'},{id:'food',n:'Food & drink',c:'#e88a1a'},
- {id:'odd',n:'Oddity',c:'#e0368b'},{id:'other',n:'Other',c:'#ff4fa3'}];
+ {id:'nature',n:'Nature',c:'#2e9e5b'},{id:'view',n:'Viewpoint',c:'#2f7de1'},{id:'water',n:'Water',c:'#4cc3f0'},
+ {id:'build',n:'Building',c:'#8a5cf5'},{id:'museum',n:'Museum',c:'#6b7a8f'},
+ {id:'cafe',n:'Cafe',c:'#8b5a3c'},{id:'bakery',n:'Bakery',c:'#f5c542'},{id:'food',n:'Food & drink',c:'#e88a1a'},{id:'candy',n:'Candy',c:'#ff7eb6'},
+ {id:'books',n:'Books',c:'#1d3f8f'},{id:'art',n:'Art shop',c:'#e8553d'},{id:'clothing',n:'Clothing',c:'#c44fd6'},{id:'jewelry',n:'Jewelry',c:'#14b8a6'},
+ {id:'other',n:'Other',c:'#a3a3a3'}];
+// places saved under removed categories move to Other
+function fixCats(){for(const p of Object.values(S.places)){if(!p.del&&p.cat&&!CATS.some(c=>c.id===p.cat)){p.cat='other';p.upd=Date.now()}}}
 const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
 const KM=111.32, LS='gridExplorer.v1', LSK='gridExplorer.key';
 const $=id=>document.getElementById(id);
@@ -307,8 +335,9 @@ const now=()=>Date.now();
 const uid=()=>now().toString(36)+Math.random().toString(36).slice(2,8);
 
 // ---------- state ----------
-let S={cells:{},places:{},settings:{size:1,order:'near',region:null,cur:null,view:null}};
-try{const raw=localStorage.getItem(LS);if(raw){const o=JSON.parse(raw);S.cells=o.cells||{};S.places=o.places||{};Object.assign(S.settings,o.settings||{})}}catch(e){}
+let S={cells:{},places:{},areas:{},settings:{size:1,order:'near',region:null,area:null,cur:null,view:null}};
+try{const raw=localStorage.getItem(LS);if(raw){const o=JSON.parse(raw);S.cells=o.cells||{};S.places=o.places||{};S.areas=o.areas||{};Object.assign(S.settings,o.settings||{})}}catch(e){}
+fixCats();
 let cfg={key:'',mapId:'',tok:'',gist:''};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(LSK)||'{}'))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem(LSK,JSON.stringify(cfg))}catch(e){}};
@@ -342,8 +371,37 @@ function neighbor(c,d){
 const st=k=>{const v=S.cells[k];return v&&v[0]!=='u'?v[0]:''};
 const done=k=>{const x=st(k);return x==='e'||x==='k'};
 
+// ---------- town borders ----------
+function pip(lng,lat,geo){let inside=false;const polys=geo.type==='Polygon'?[geo.coordinates]:geo.coordinates;
+  for(const poly of polys)for(const ring of poly)for(let a=0,b=ring.length-1;a<ring.length;b=a++){
+    const xi=ring[a][0],yi=ring[a][1],xj=ring[b][0],yj=ring[b][1];
+    if((yi>lat)!==(yj>lat)&&lng<(xj-xi)*(lat-yi)/(yj-yi)+xi)inside=!inside}
+  return inside}
+function activeArea(){const a=S.settings.area&&S.areas[S.settings.area];return a&&!a.del?a:null}
+const inBox=(a,lat,lng)=>lat>=a.bbox[1]&&lat<=a.bbox[3]&&lng>=a.bbox[0]&&lng<=a.bbox[2];
+const inArea=(a,lat,lng)=>inBox(a,lat,lng)&&pip(lng,lat,a.geo);
+const areaCache=new Map(),MAXAREA=300000;
+// every tile (at size s) whose centre lies inside the border
+function areaCells(a,s){const ck=a.id+'|'+s;if(areaCache.has(ck))return areaCache.get(ck);
+  const [w,so,e,n]=a.bbox,ls=latStep(s);
+  const est=((n-so)/ls+1)*(((e-w)*KM*Math.cos((so+n)/2*Math.PI/180))/s+1);
+  let res;
+  if(est>MAXAREA)res={big:true};
+  else{const list=[],set=new Set();
+    for(let i=rowOf(so,s);i<=rowOf(n,s);i++){const latC=-90+(i+.5)*ls;if(latC<so||latC>n)continue;
+      const nc=ncol(i,s),cw=360/nc;
+      for(let j=Math.floor((w+180)/cw);j<=Math.floor((e+180)/cw);j++){const lngC=-180+(j+.5)*cw;
+        if(lngC>=w&&lngC<=e&&pip(lngC,latC,a.geo)){list.push([i,j]);set.add(keyOf(i,j,s))}}}
+    res={list,set}}
+  areaCache.set(ck,res);return res}
+function areaProgress(a,s){const c=areaCells(a,s);if(c.big)return {big:true};
+  let dn=0;const pre=s+'|';for(const k in S.cells)if(k.startsWith(pre)&&done(k)&&c.set.has(k))dn++;
+  return {tot:c.list.length,dn,pct:c.list.length?dn/c.list.length*100:0}}
+const fmtPct=p=>(p>0&&p<1?p.toFixed(2):p.toFixed(1))+'%';
+
 // region helpers
-function inRegion(c){const r=S.settings.region;if(!r)return true;const p=center(c);return p.lat>=r.s&&p.lat<=r.n&&p.lng>=r.w&&p.lng<=r.e}
+function inRegion(c){const A=activeArea();if(A){const p=center(c);return inArea(A,p.lat,p.lng)}
+  const r=S.settings.region;if(!r)return true;const p=center(c);return p.lat>=r.s&&p.lat<=r.n&&p.lng>=r.w&&p.lng<=r.e}
 function regionRows(s){const r=S.settings.region;const out=[];if(!r)return out;
   for(let i=rowOf(r.s,s);i<=rowOf(r.n,s);i++){const latC=-90+(i+.5)*latStep(s);if(latC<r.s||latC>r.n)continue;
     const n=ncol(i,s),w=360/n;const j0=Math.ceil((r.w+180)/w-.5),j1=Math.floor((r.e+180)/w-.5);if(j1>=j0)out.push([i,j0,j1])}
@@ -446,7 +504,14 @@ function drawFog(){
     }
   }
   const r=S.settings.region;
-  if(r){const a=px(r.n,r.w),c=px(r.s,r.e);ctx.setLineDash([10,8]);ctx.lineCap='round';ctx.strokeStyle='#ffe066';ctx.lineWidth=3;ctx.strokeRect(a.x,a.y,c.x-a.x,c.y-a.y);ctx.setLineDash([])}
+  const A=activeArea();
+  if(A&&!(A.bbox[2]<sw.lng()||A.bbox[0]>ne.lng()||A.bbox[3]<sw.lat()||A.bbox[1]>ne.lat())){
+    const polys=A.geo.type==='Polygon'?[A.geo.coordinates]:A.geo.coordinates;
+    ctx.beginPath();
+    for(const poly of polys)for(const ring of poly){ring.forEach((pt,q)=>{const p=px(pt[1],pt[0]);q?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath()}
+    ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.stroke();
+    ctx.setLineDash([12,8]);ctx.lineCap='round';ctx.lineWidth=3.5;ctx.strokeStyle='#e0408f';ctx.stroke();ctx.setLineDash([])}
+  if(r&&!A){const a=px(r.n,r.w),c=px(r.s,r.e);ctx.setLineDash([10,8]);ctx.lineCap='round';ctx.strokeStyle='#ffe066';ctx.lineWidth=3;ctx.strokeRect(a.x,a.y,c.x-a.x,c.y-a.y);ctx.setLineDash([])}
   const curK=S.settings.cur;
   if(curK){const c=parse(curK);if(c.s===s){const cb=bounds(c);const a=px(cb.n,cb.w),d=px(cb.s,cb.e);
     const rr=Math.min(10,Math.abs(d.x-a.x)/4);
@@ -468,10 +533,18 @@ function goCell(c,mode='pan'){
 }
 function setStatus(k,v){undo.push({t:'cell',k,prev:S.cells[k]||null});if(undo.length>200)undo.shift();
   S.cells[k]=[v,now()];if(v==='e'||v==='k')session++;save(true)}
-function markAndNext(v){const c=curCell(),k=keyOf(c.i,c.j,c.s);setStatus(k,v);const n=findNext(c);if(n)goCell(n);else{toast(S.settings.region?'★ LEVEL COMPLETE! ★ Every tile in this region is cleared.':'No unexplored cells nearby.');renderAll()}}
+function markAndNext(v){const c=curCell(),k=keyOf(c.i,c.j,c.s);setStatus(k,v);const n=findNext(c);if(n)goCell(n);else{toast(activeArea()?'★ LEVEL COMPLETE! ★ You cleared all of '+activeArea().name+'!':S.settings.region?'★ LEVEL COMPLETE! ★ Every tile in this region is cleared.':'No unexplored cells nearby.');renderAll()}}
 function findNext(c){
-  const o=S.settings.order,s=c.s,r=S.settings.region;
-  if((o==='rows'||o==='rand')&&r){
+  const o=S.settings.order,s=c.s,r=S.settings.region,A=activeArea();
+  if(A){const ac=areaCells(A,s);
+    if(!ac.big){const todo=ac.list.filter(([i,j])=>!done(keyOf(i,j,s)));
+      if(!todo.length)return null;
+      if(o==='rows'){todo.sort((p,q)=>q[0]-p[0]||((p[0]%2)?q[1]-p[1]:p[1]-q[1]));const [i,j]=todo[0];return {s,i,j}}
+      if(o==='rand'){const [i,j]=todo[Math.floor(Math.random()*todo.length)];return {s,i,j}}
+      const ctr=center(c);let best=null,bd=1e18;
+      for(const [i,j] of todo){const p=center({s,i,j});const d=(p.lat-ctr.lat)**2+((p.lng-ctr.lng)*Math.cos(ctr.lat*Math.PI/180))**2;if(d<bd){bd=d;best={s,i,j}}}
+      return best}}
+  if((o==='rows'||o==='rand')&&r&&!A){
     const rows=regionRows(s);
     if(o==='rows'){ // snake from north-west
       rows.sort((a,b)=>b[0]-a[0]);
@@ -555,6 +628,62 @@ $('pDel').onclick=()=>{if(!editing)return;const p=S.places[editing];undo.push({t
 function streetView(p){closePlace();const sv=new google.maps.StreetViewService();
   sv.getPanorama({location:{lat:p.lat,lng:p.lng},radius:200},(d,s)=>{if(s==='OK'){const pano=map.getStreetView();pano.setPano(d.location.pano);pano.setVisible(true)}else toast('No Street View within 200 m of this spot.')})}
 
+// ---------- town quest UI ----------
+const lvlName=l=>{l=+l;return l<=2?'country':l<=4?'state / province':l<=6?'county / region':l<=8?'municipality / city':l<=10?'district / village':'neighbourhood'};
+const roundGeo=g=>({type:g.type,coordinates:JSON.parse(JSON.stringify(g.coordinates,(k,v)=>typeof v==='number'?Math.round(v*1e5)/1e5:v))});
+function bboxOf(g){let w=180,s=90,e=-180,n=-90;const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+  for(const poly of polys)for(const ring of poly)for(const [x,y] of ring){if(x<w)w=x;if(x>e)e=x;if(y<s)s=y;if(y>n)n=y}return [w,s,e,n]}
+function addArea(id,name,type,geojson){
+  if(!geojson||(geojson.type!=='Polygon'&&geojson.type!=='MultiPolygon')){toast('No border found for that place.');return}
+  const geo=roundGeo(geojson),bbox=bboxOf(geo);
+  if(bbox[2]-bbox[0]>180){toast('Borders that cross the date line aren’t supported.');return}
+  S.areas[id]={id,name,type,geo,bbox,upd:now()};areaCache.forEach((v,k)=>{if(k.startsWith(id+'|'))areaCache.delete(k)});
+  activateArea(id,true);save(true);toast('♥ '+name+' added to your town quests!')}
+function activateArea(id,fit){S.settings.area=id;S.settings.region=null;save(false);
+  const A=activeArea();if(A&&map&&fit)map.fitBounds({west:A.bbox[0],south:A.bbox[1],east:A.bbox[2],north:A.bbox[3]},40);
+  hidePick();renderAll()}
+function renderAreas(){
+  const s=S.settings.size,list=Object.values(S.areas).filter(a=>!a.del).sort((a,b)=>a.name.localeCompare(b.name));
+  $('alist').innerHTML=list.map(a=>{const p=areaProgress(a,s);
+    return '<li data-id="'+esc(a.id)+'" class="'+(a.id===S.settings.area?'on':'')+'"><div><b>'+esc(a.name)+'</b> <small>'+esc(a.type||'')+'</small></div>'+
+    '<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="pct">'+(p.big?'—':fmtPct(p.pct))+'</span><button class="x" data-x="'+esc(a.id)+'" aria-label="Remove '+esc(a.name)+'">×</button></div>'+
+    '<div class="prog"><i style="width:'+(p.big?0:p.pct.toFixed(1))+'%"></i></div></li>'}).join('');
+  $('alist').querySelectorAll('li').forEach(li=>li.onclick=e=>{
+    const x=e.target.closest('[data-x]');
+    if(x){e.stopPropagation();if(x.dataset.arm!=='1'){x.dataset.arm='1';x.textContent='?';x.title='Tap again to remove';setTimeout(()=>{x.dataset.arm='';x.textContent='×'},3000);return}
+      const id=x.dataset.x;S.areas[id]={id,del:true,upd:now()};if(S.settings.area===id)S.settings.area=null;save(true);renderAll();return}
+    activateArea(li.dataset.id,true)})}
+function hidePick(){$('areaPick').classList.add('hidden');$('areaPick').innerHTML=''}
+function showPick(title,items){
+  $('areaPick').classList.remove('hidden');
+  $('areaPick').innerHTML='<p class="muted" style="margin:10px 0 0">'+esc(title)+'</p>'+(items.length?'<ul class="pickl">'+items.map((it,q)=>'<li><button type="button" data-q="'+q+'"><b>'+esc(it.name)+'</b><small>'+esc(it.sub)+'</small></button></li>').join('')+'</ul>':'')+
+    '<button type="button" id="pickClose" style="margin-top:8px">Cancel</button>';
+  $('areaPick').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>items[+b.dataset.q].go());
+  $('pickClose').onclick=hidePick}
+const NOM='https://nominatim.openstreetmap.org';
+async function getJSON(url){const r=await fetch(url,{headers:{'Accept-Language':navigator.language||'en'}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+$('bHere').onclick=async()=>{if(!map)return;const c=map.getCenter(),lat=c.lat().toFixed(6),lng=c.lng().toFixed(6);
+  showPick('Looking up the borders around the crosshair…',[]);
+  try{
+    const q='[out:json][timeout:20];is_in('+lat+','+lng+')->.a;rel(pivot.a)["boundary"="administrative"]["admin_level"];out tags;';
+    const d=await getJSON('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
+    const rels=(d.elements||[]).filter(e=>e.tags&&e.tags.name&&+e.tags.admin_level>=5).sort((a,b)=>b.tags.admin_level-a.tags.admin_level);
+    if(!rels.length){showPick('No town borders found here. Try searching by name instead.',[]);return}
+    showPick('Which one do you want to track? (smallest first)',rels.map(e=>({name:e.tags.name,sub:lvlName(e.tags.admin_level)+' · admin level '+e.tags.admin_level,
+      go:async()=>{showPick('Fetching the border of '+e.tags.name+'…',[]);
+        try{const r=await getJSON(NOM+'/lookup?format=jsonv2&polygon_geojson=1&polygon_threshold=0.0002&osm_ids=R'+e.id);
+          addArea('osm-r'+e.id,e.tags.name,lvlName(e.tags.admin_level),r[0]&&r[0].geojson)}
+        catch(err){showPick('Couldn’t fetch that border right now. Try again in a moment.',[])}}})))}
+  catch(err){showPick('The border lookup service is busy. Try again in a moment, or search by name.',[])}};
+$('areaForm').onsubmit=async e=>{e.preventDefault();const q=$('areaQ').value.trim();if(!q)return;
+  showPick('Searching…',[]);
+  try{const r=await getJSON(NOM+'/search?format=jsonv2&polygon_geojson=1&polygon_threshold=0.0002&limit=10&q='+encodeURIComponent(q));
+    const hits=r.filter(x=>x.geojson&&(x.geojson.type==='Polygon'||x.geojson.type==='MultiPolygon'));
+    if(!hits.length){showPick('No places with a border matched “'+q+'”.',[]);return}
+    showPick('Pick the right one:',hits.map(x=>({name:x.name||x.display_name.split(',')[0],sub:(x.addresstype||x.type||'')+' · '+x.display_name.split(',').slice(1,4).join(',').trim(),
+      go:()=>addArea('osm-'+String(x.osm_type||'r')[0]+x.osm_id,x.name||x.display_name.split(',')[0],x.addresstype||x.type||'',x.geojson)})))}
+  catch(err){showPick('Search is busy right now. Try again in a moment.',[])}};
+
 // ---------- rendering ----------
 function renderAll(){
   redraw();
@@ -562,10 +691,14 @@ function renderAll(){
   let e=0,rv=0;for(const k in S.cells){if(!k.startsWith(pre))continue;const v=S.cells[k][0];if(v==='e'||v==='k')e++;else if(v==='r')rv++}
   $('sExp').textContent=e.toLocaleString();$('sRev').textContent=rv;$('sSes').textContent=session;
   $('size').value=String(s);$('order').value=S.settings.order;
-  const r=S.settings.region;
-  $('regionInfo').textContent=r?'Region set ('+(r.n-r.s).toFixed(2)+'° × '+(r.e-r.w).toFixed(2)+'°). “Next” stays inside the yellow box.':'No region. “Next” searches outward from the current cell.';
-  $('progWrap').classList.toggle('hidden',!r);
-  if(r){const rows=regionRows(s);let tot=0,dn=0;for(const [i,j0,j1] of rows){tot+=j1-j0+1}
+  const r=S.settings.region,A=activeArea();
+  $('regionInfo').textContent=A?'Target: '+A.name+'. “Next” stays inside the pink border.':r?'Target: rectangle ('+(r.n-r.s).toFixed(2)+'° × '+(r.e-r.w).toFixed(2)+'°). “Next” stays inside the yellow box.':'No target. “Next” searches outward from the current tile.';
+  $('progWrap').classList.toggle('hidden',!A&&!r);
+  renderAreas();
+  if(A){const p=areaProgress(A,s);
+    if(p.big){$('progBar').style.width='0';$('progText').textContent=A.name+' is too big to count at '+(s<1?s*1000+' m':s+' km')+' tiles. Pick a bigger tile size.'}
+    else{$('progBar').style.width=p.pct.toFixed(1)+'%';$('progText').textContent=A.name+': '+p.dn.toLocaleString()+' of '+p.tot.toLocaleString()+' tiles cleared ('+fmtPct(p.pct)+')'}}
+  else if(r){const rows=regionRows(s);let tot=0,dn=0;for(const [i,j0,j1] of rows){tot+=j1-j0+1}
     for(const k in S.cells){if(!k.startsWith(pre)||!done(k))continue;const c=parse(k);if(inRegion(c))dn++}
     const pct=tot?dn/tot*100:0;$('progBar').style.width=pct.toFixed(1)+'%';
     $('progText').textContent=dn.toLocaleString()+' of '+tot.toLocaleString()+' cells done ('+(pct<1&&pct>0?pct.toFixed(2):pct.toFixed(1))+'%)'}
@@ -596,11 +729,11 @@ function renderList(){
 $('size').innerHTML=SIZES.map(s=>'<option value="'+s+'">'+(s<1?s*1000+' m':s+' km')+(s<=1?' · city':s>=10?' · countryside':'')+'</option>').join('');
 $('pcat').innerHTML='<option value="">All categories</option>'+CATS.map(c=>'<option value="'+c.id+'">'+esc(c.n)+'</option>').join('');
 $('size').onchange=()=>{const old=curCell(),ctr=center(old);S.settings.size=+$('size').value;const c=cellAt(ctr.lat,ctr.lng);goCell(c)};
-$('order').onchange=()=>{S.settings.order=$('order').value;save(false);if(S.settings.order!=='near'&&!S.settings.region)toast('Set a region first: frame an area on the map, then tap “Use current view”.')};
+$('order').onchange=()=>{S.settings.order=$('order').value;save(false);if(S.settings.order!=='near'&&!S.settings.region&&!activeArea())toast('Pick a town quest (or a rectangle) first, so “Next” knows where to stay.')};
 $('bRegion').onclick=()=>{if(!map)return;const b=map.getBounds(),sw=b.getSouthWest(),ne=b.getNorthEast();
   if(ne.lng()<sw.lng()){toast('Regions across the date line aren’t supported yet.');return}
-  S.settings.region={s:sw.lat(),n:ne.lat(),w:sw.lng(),e:ne.lng()};save(false);renderAll();toast('Region set to the current view.')};
-$('bRegionClear').onclick=()=>{S.settings.region=null;save(false);renderAll()};
+  S.settings.region={s:sw.lat(),n:ne.lat(),w:sw.lng(),e:ne.lng()};S.settings.area=null;save(false);renderAll();toast('Region set to the current view.')};
+$('bRegionClear').onclick=()=>{S.settings.region=null;S.settings.area=null;save(false);renderAll()};
 document.querySelectorAll('#pad button').forEach(b=>b.onclick=()=>goCell(neighbor(curCell(),b.dataset.mv)));
 $('bDone').onclick=()=>markAndNext('e');
 $('bSkip').onclick=()=>markAndNext('k');
@@ -655,7 +788,7 @@ $('xKml').onclick=()=>{const L=live();
 $('xGeo').onclick=()=>download('grid-explorer-places-'+stamp()+'.geojson',JSON.stringify({type:'FeatureCollection',features:live().map(p=>({type:'Feature',geometry:{type:'Point',coordinates:[p.lng,p.lat]},properties:{title:p.title,category:(CAT[p.cat]||CAT.other).n,rating:p.rate,tags:p.tags,notes:p.notes,visited:!!p.visited}}))},null,1),'application/geo+json');
 $('xCsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   download('grid-explorer-places-'+stamp()+'.csv',['title,category,rating,lat,lng,tags,notes,visited,google_maps_url'].concat(live().map(p=>[p.title,(CAT[p.cat]||CAT.other).n,p.rate,p.lat,p.lng,(p.tags||[]).join('; '),p.notes,p.visited?'yes':'','https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lng].map(q).join(','))).join('\n'),'text/csv')};
-$('xBak').onclick=()=>download('grid-explorer-backup-'+stamp()+'.json',JSON.stringify({app:'grid-explorer',v:1,cells:S.cells,places:S.places}),'application/json');
+$('xBak').onclick=()=>download('grid-explorer-backup-'+stamp()+'.json',JSON.stringify({app:'grid-explorer',v:1,cells:S.cells,places:S.places,areas:S.areas}),'application/json');
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const o=JSON.parse(await f.text());
     if(o.app==='grid-explorer'){merge(o);toast('Backup merged.')}
@@ -670,6 +803,8 @@ const FILE='grid-explorer.json';
 function merge(o){
   for(const k in o.cells||{}){const a=S.cells[k],b=o.cells[k];if(!a||(b[1]||0)>(a[1]||0))S.cells[k]=b}
   for(const id in o.places||{}){const a=S.places[id],b=o.places[id];if(!a||(b.upd||b.created||0)>(a.upd||a.created||0))S.places[id]=b}
+  for(const id in o.areas||{}){const a=S.areas[id],b=o.areas[id];if(!a||(b.upd||0)>(a.upd||0)){S.areas[id]=b;areaCache.forEach((v,k)=>{if(k.startsWith(id+'|'))areaCache.delete(k)})}}
+  fixCats();
 }
 let syncT=null,syncing=false,again=false;
 function scheduleSync(){if(!cfg.tok)return;clearTimeout(syncT);syncT=setTimeout(sync,4000)}
@@ -681,7 +816,7 @@ async function sync(){
     if(cfg.gist){const g=await gh('/gists/'+encodeURIComponent(cfg.gist));const f=g.files&&g.files[FILE];
       if(f){let txt=f.content;if(f.truncated){const r=await fetch(f.raw_url);txt=await r.text()}
         try{merge(JSON.parse(txt))}catch(e){}}}
-    const content=JSON.stringify({app:'grid-explorer',v:1,cells:S.cells,places:S.places});
+    const content=JSON.stringify({app:'grid-explorer',v:1,cells:S.cells,places:S.places,areas:S.areas});
     if(cfg.gist)await gh('/gists/'+encodeURIComponent(cfg.gist),{method:'PATCH',body:JSON.stringify({files:{[FILE]:{content}}})});
     else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Grid Explorer data',public:false,files:{[FILE]:{content}}})});cfg.gist=g.id;saveCfg();$('ghGist').value=g.id}
     save(false);renderMarkers();renderAll();
