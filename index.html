@@ -59,13 +59,6 @@ header h1 b{color:var(--deep);font-weight:400;text-shadow:none}
 #pad button:where(:not(#map *)){padding:0;font-size:20px;background:var(--sky);color:#fff;box-shadow:0 4px 0 var(--skyD)}
 #bDone:where(:not(#map *)){background:var(--mint);color:#fff;box-shadow:0 4px 0 var(--mintD)}
 #bRevisit:where(:not(#map *)){background:var(--peach);color:#fff;box-shadow:0 4px 0 var(--peachD)}
-#bSweep:where(:not(#map *)){background:var(--sun);color:var(--deep);box-shadow:0 4px 0 var(--sunD)}
-#sweepCtl{display:none;align-items:center;gap:8px}
-#bar.sweeping>*:not(#sweepCtl){display:none}#bar.sweeping #sweepCtl{display:flex}
-#swLabel{font:10px/1.4 var(--px);color:var(--pinkD);padding:0 6px;white-space:nowrap}
-#swPrev:where(:not(#map *)){background:var(--sky);color:#fff;box-shadow:0 4px 0 var(--skyD);min-width:44px;padding:0}
-#swNext.done:where(:not(#map *)){background:var(--mint);box-shadow:0 4px 0 var(--mintD)}
-.pulse{animation:pulse .5s ease-in-out 4}@keyframes pulse{50%{transform:scale(1.12)}}
 #bSkip:where(:not(#map *)){background:var(--lav);color:#fff;box-shadow:0 4px 0 var(--lavD)}
 #panel{background:var(--bg);display:flex;flex-direction:column;min-height:0;box-shadow:-4px 0 0 #0000000d;position:relative;
  background-image:radial-gradient(light-dark(#ffd3e8,#43275a) 1.5px,transparent 1.6px),radial-gradient(light-dark(#dcd0ff,#3a2a5a) 1.5px,transparent 1.6px);
@@ -179,13 +172,6 @@ ol.steps{padding-left:22px;font-size:16px}ol.steps li{margin:4px 0}
       <button id="bRevisit" title="Flag to come back to (R)">Revisit</button>
       <button id="bSkip" title="Nothing here, skip (S)">Skip</button>
       <button class="pri" id="bAdd" title="Add a place at the crosshair (N)">+ Place</button>
-      <button id="bSweep" title="Zoom in and step through this tile screen by screen (W)">Sweep tile</button>
-      <div id="sweepCtl">
-        <button id="swPrev" title="Previous screen (←)" aria-label="Previous screen">◀</button>
-        <span id="swLabel">Screen 1 / 1</span>
-        <button id="swNext" class="pri" title="Next screen (→ or Space)">Next ▶</button>
-        <button id="swStop" title="Stop sweeping (Esc)">Stop</button>
-      </div>
     </div>
   </div>
 
@@ -208,11 +194,6 @@ ol.steps{padding-left:22px;font-size:16px}ol.steps li{margin:4px 0}
             <option value="rows">Row by row (in target)</option>
             <option value="rand">Random (in target)</option>
           </select></div>
-      </div>
-      <div class="row" style="align-items:flex-end">
-        <div style="flex:1 1 150px"><label for="swz">Sweep zoom</label>
-          <select id="swz"><option value="16">16 · quick</option><option value="17">17 · best</option><option value="18">18 · closest</option></select></div>
-        <label class="row" style="flex:1 1 170px;color:var(--ink);font-size:15px;margin:0 0 10px;flex-wrap:nowrap"><input type="checkbox" id="autoSw" style="width:auto;flex:none"> Auto-sweep each new tile</label>
       </div>
       <div class="card areaBox">
         <h3>♥ Town quest</h3>
@@ -249,7 +230,6 @@ ol.steps{padding-left:22px;font-size:16px}ol.steps li{margin:4px 0}
           <span><kbd>R</kbd></span><span>Flag to revisit</span>
           <span><kbd>N</kbd></span><span>New place at crosshair</span>
           <span><kbd>G</kbd></span><span>Zoom back to current cell</span>
-          <span><kbd>W</kbd></span><span>Sweep this tile (then <kbd>→</kbd>/<kbd>Space</kbd> next, <kbd>←</kbd> back, <kbd>Esc</kbd> stop)</span>
           <span><kbd>Ctrl Z</kbd></span><span>Undo</span>
         </div>
         <p class="muted">Right-click the map (desktop) to drop a place exactly there. Click a Google place label to save it with its name.</p>
@@ -355,7 +335,7 @@ const now=()=>Date.now();
 const uid=()=>now().toString(36)+Math.random().toString(36).slice(2,8);
 
 // ---------- state ----------
-let S={cells:{},places:{},areas:{},settings:{size:1,order:'near',region:null,area:null,cur:null,view:null,sweepZoom:17,autoSweep:false}};
+let S={cells:{},places:{},areas:{},settings:{size:1,order:'near',region:null,area:null,cur:null,view:null}};
 try{const raw=localStorage.getItem(LS);if(raw){const o=JSON.parse(raw);S.cells=o.cells||{};S.places=o.places||{};S.areas=o.areas||{};Object.assign(S.settings,o.settings||{})}}catch(e){}
 fixCats();
 let cfg={key:'',mapId:'',tok:'',gist:''};
@@ -533,9 +513,6 @@ function drawFog(){
     ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.stroke();
     ctx.setLineDash([12,8]);ctx.lineCap='round';ctx.lineWidth=3.5;ctx.strokeStyle='#e0408f';ctx.stroke();ctx.setLineDash([])}
   if(r&&!A){const a=px(r.n,r.w),c=px(r.s,r.e);ctx.setLineDash([10,8]);ctx.lineCap='round';ctx.strokeStyle='#ffe066';ctx.lineWidth=3;ctx.strokeRect(a.x,a.y,c.x-a.x,c.y-a.y);ctx.setLineDash([])}
-  if(sweep&&sweep.key===curK){
-    sweep.steps.forEach((st2,q)=>{if(!sweep.seen.has(q))return;const a=px(st2.lat+st2.dy/2,st2.lng-st2.dx/2),d=px(st2.lat-st2.dy/2,st2.lng+st2.dx/2);
-      ctx.fillStyle='rgba(63,214,160,.16)';ctx.fillRect(a.x,a.y,d.x-a.x,d.y-a.y)})}
   if(curK){const c=parse(curK);if(c.s===s){const cb=bounds(c);const a=px(cb.n,cb.w),d=px(cb.s,cb.e);
     const rr=Math.min(10,Math.abs(d.x-a.x)/4);
     ctx.beginPath();ctx.roundRect?ctx.roundRect(a.x,a.y,d.x-a.x,d.y-a.y,rr):ctx.rect(a.x,a.y,d.x-a.x,d.y-a.y);
@@ -549,7 +526,6 @@ function curCell(){let c=S.settings.cur?parse(S.settings.cur):null;
 // mode 'pan' keeps your current zoom; 'fit' zooms so the whole cell fills the view
 function goCell(c,mode='pan'){
   S.settings.cur=keyOf(c.i,c.j,c.s);save(false);
-  if(sweep&&sweep.key!==S.settings.cur)stopSweep(false);
   if(map&&mode==='pan')map.panTo(center(c));
   if(map&&mode==='fit'){const b=bounds(c);const pad=window.innerWidth<900?{top:40,bottom:120,left:16,right:16}:{top:50,bottom:110,left:50,right:50};
     map.fitBounds({south:b.s,north:b.n,west:b.w,east:b.e},pad)}
@@ -557,7 +533,7 @@ function goCell(c,mode='pan'){
 }
 function setStatus(k,v){undo.push({t:'cell',k,prev:S.cells[k]||null});if(undo.length>200)undo.shift();
   S.cells[k]=[v,now()];if(v==='e'||v==='k')session++;save(true)}
-function markAndNext(v){const c=curCell(),k=keyOf(c.i,c.j,c.s);setStatus(k,v);const n=findNext(c);if(n){goCell(n);if(S.settings.autoSweep)startSweep()}else{toast(activeArea()?'★ LEVEL COMPLETE! ★ You cleared all of '+activeArea().name+'!':S.settings.region?'★ LEVEL COMPLETE! ★ Every tile in this region is cleared.':'No unexplored cells nearby.');renderAll()}}
+function markAndNext(v){const c=curCell(),k=keyOf(c.i,c.j,c.s);setStatus(k,v);const n=findNext(c);if(n)goCell(n);else{toast(activeArea()?'★ LEVEL COMPLETE! ★ You cleared all of '+activeArea().name+'!':S.settings.region?'★ LEVEL COMPLETE! ★ Every tile in this region is cleared.':'No unexplored cells nearby.');renderAll()}}
 function findNext(c){
   const o=S.settings.order,s=c.s,r=S.settings.region,A=activeArea();
   if(A){const ac=areaCells(A,s);
@@ -591,41 +567,6 @@ function findNext(c){
         const d=di*di+dj*dj+(di>0?0:.01);if(d<bd){bd=d;best=cc}}}
     if(best)return best}
   return null}
-
-// ---------- tile sweep ----------
-// splits the current tile into screen-sized pieces at a close zoom, and steps through them in a snake pattern
-let sweep=null;
-function barH(){return $('bar').offsetHeight+30}
-function startSweep(){
-  if(!map)return;const c=curCell(),b=bounds(c),Z=+S.settings.sweepZoom||17;
-  const W=$('mapWrap').clientWidth,H=$('mapWrap').clientHeight,useW=Math.max(140,W-24),useH=Math.max(140,H-barH()-24);
-  const latC=(b.s+b.n)/2,cosL=Math.cos(latC*Math.PI/180),mpp=156543.03392*cosL/2**Z;
-  const vw=useW*mpp/(111320*cosL),vh=useH*mpp/111320;
-  const nx=Math.max(1,Math.ceil((b.e-b.w)/(vw*.9))),ny=Math.max(1,Math.ceil((b.n-b.s)/(vh*.9)));
-  const dx=(b.e-b.w)/nx,dy=(b.n-b.s)/ny,steps=[];
-  for(let r=0;r<ny;r++)for(let q=0;q<nx;q++){const col=r%2?nx-1-q:q;steps.push({lat:b.n-(r+.5)*dy,lng:b.w+(col+.5)*dx,dx,dy})}
-  sweep={key:keyOf(c.i,c.j,c.s),steps,idx:0,seen:new Set(),Z,mpp};
-  $('bar').classList.add('sweeping');
-  if(steps.length>60)toast(steps.length+' screens at zoom '+Z+'. A lower sweep zoom or smaller tiles will be quicker.');
-  goStep(0,true)}
-function goStep(i,jump){if(!sweep)return;sweep.idx=Math.max(0,Math.min(sweep.steps.length-1,i));sweep.seen.add(sweep.idx);
-  const st2=sweep.steps[sweep.idx];
-  // nudge the map so the screen's area sits above the button bar
-  const ctr={lat:st2.lat-(barH()/2)*sweep.mpp/111320,lng:st2.lng};
-  if(jump||map.getZoom()!==sweep.Z){map.setZoom(sweep.Z);map.setCenter(ctr)}else map.panTo(ctr);
-  const last=sweep.idx===sweep.steps.length-1;
-  $('swLabel').textContent='Screen '+(sweep.idx+1)+' / '+sweep.steps.length;
-  $('swNext').textContent=last?'✓ Done':'Next ▶';$('swNext').classList.toggle('done',last);
-  $('swPrev').disabled=sweep.idx===0;redraw()}
-function stopSweep(finished){
-  sweep=null;$('bar').classList.remove('sweeping');redraw();
-  if(finished){toast('✦ Tile swept! Mark it explored when you’re ready.');const b=$('bDone');b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse')}}
-$('bSweep').onclick=startSweep;
-$('swNext').onclick=()=>{if(!sweep)return;sweep.idx===sweep.steps.length-1?stopSweep(true):goStep(sweep.idx+1)};
-$('swPrev').onclick=()=>sweep&&goStep(sweep.idx-1);
-$('swStop').onclick=()=>stopSweep(false);
-$('swz').onchange=()=>{S.settings.sweepZoom=+$('swz').value;save(false)};
-$('autoSw').onchange=()=>{S.settings.autoSweep=$('autoSw').checked;save(false)};
 
 // ---------- map clicks ----------
 async function onMapClick(e){
@@ -749,7 +690,7 @@ function renderAll(){
   const s=S.settings.size,pre=s+'|';
   let e=0,rv=0;for(const k in S.cells){if(!k.startsWith(pre))continue;const v=S.cells[k][0];if(v==='e'||v==='k')e++;else if(v==='r')rv++}
   $('sExp').textContent=e.toLocaleString();$('sRev').textContent=rv;$('sSes').textContent=session;
-  $('size').value=String(s);$('order').value=S.settings.order;$('swz').value=String(S.settings.sweepZoom||17);$('autoSw').checked=!!S.settings.autoSweep;
+  $('size').value=String(s);$('order').value=S.settings.order;
   const r=S.settings.region,A=activeArea();
   $('regionInfo').textContent=A?'Target: '+A.name+'. “Next” stays inside the pink border.':r?'Target: rectangle ('+(r.n-r.s).toFixed(2)+'° × '+(r.e-r.w).toFixed(2)+'°). “Next” stays inside the yellow box.':'No target. “Next” searches outward from the current tile.';
   $('progWrap').classList.toggle('hidden',!A&&!r);
@@ -818,10 +759,6 @@ document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,select')||!$('placeModal').classList.contains('hidden')){if(e.key==='Escape')closePlace();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo();return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
-  if(sweep){if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();$('swNext').click();return}
-    if(e.key==='ArrowLeft'){e.preventDefault();$('swPrev').click();return}
-    if(e.key==='Escape'){stopSweep(false);return}}
-  if(e.key.toLowerCase()==='w'){startSweep();return}
   const mv={ArrowLeft:'w',ArrowRight:'e',ArrowUp:'n',ArrowDown:'s'}[e.key];
   if(mv){e.preventDefault();goCell(neighbor(curCell(),mv));return}
   const k=e.key.toLowerCase();
